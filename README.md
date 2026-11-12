@@ -28,8 +28,9 @@ real model download, the real model, a real microphone and real websites.
   off by default. Section 2 turns it on.
 - **Model**: 636 MB. Brave downloads it only after the user allows it.
 
-Do the sections in order, on one profile. Section 6.2 needs a Brave Origin
-build and a second new profile, with a different `--user-data-dir`.
+Do the sections in order, on one profile. Section 6.2 needs a standalone
+Brave Origin build and a Brave Origin upgrade. Use a new profile for each,
+with a different `--user-data-dir`.
 
 ## 1. Feature flag off
 
@@ -152,21 +153,45 @@ Window with Tor**. In each, open the test page and check:
 
 ### 6.2 Brave Origin builds
 
-Origin builds have an **On-Device AI** switch at `brave://settings/origin`. It
-starts off. Use a brand-new profile, and turn on the feature flag as in
-section 2. Reload the test page after each change.
+Brave Origin comes in two types:
+
+- **Standalone**: the separate Brave Origin app. It does not include
+  on-device AI, so it must show no part of this feature.
+- **Upgrade**: Brave with a Brave Origin purchase. It has an **On-Device AI**
+  switch at `brave://settings/origin`.
+
+#### Standalone
+
+Use a brand-new profile. This build has no feature flag to turn on.
+
+1. Make sure that the settings do not show the feature:
+   - `brave://settings/origin` has no **On-Device AI** switch.
+   - `brave://settings/privacy` has no **On-device speech recognition**
+     switch.
+2. Open the test page:
+   - **Status** says `unavailable`.
+   - **Start** with processLocally ticked gives
+     `error language-not-supported`.
+   - **Start** with processLocally unticked gives `error network`, and no
+     text.
+
+#### Upgrade
+
+The **On-Device AI** switch starts off. Use a brand-new profile, and turn on
+the feature flag as in section 2. Reload the test page after each change.
 
 1. With the switch off:
    - **Status** says `unavailable`.
    - **Start** with processLocally ticked gives
      `error language-not-supported`.
-   - **Start** with processLocally unticked gives an error, and no text.
+   - **Start** with processLocally unticked gives `error network`, and no
+     text.
 2. Turn **On-Device AI** on. **Status** says `downloadable`. Press
    **install()**, then **Allow**. When the download is done, the log shows
    `true`. **Start** with processLocally ticked shows the sentence.
 3. Turn **On-Device AI** off. The model disappears from `brave://components`.
    **Status** says `unavailable`. **Start** with processLocally unticked gives
-   an error, and no text.
+   `error network`, and no text.
 
 ## Credits
 
