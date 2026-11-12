@@ -157,17 +157,15 @@ Brave Origin comes in two types:
 
 - **Standalone**: the separate Brave Origin app. It does not include
   on-device AI, so it must show no part of this feature.
-- **Upgrade**: Brave with a Brave Origin purchase. It has an **On-Device AI**
-  switch at `brave://settings/origin`.
+- **Upgrade**: Brave with a Brave Origin purchase. Only this type has the
+  `brave://settings/origin` page, with an **On-Device AI** switch.
 
 #### Standalone
 
 Use a brand-new profile. This build has no feature flag to turn on.
 
-1. Make sure that the settings do not show the feature:
-   - `brave://settings/origin` has no **On-Device AI** switch.
-   - `brave://settings/privacy` has no **On-device speech recognition**
-     switch.
+1. Make sure that `brave://settings/privacy` has no **On-device speech
+   recognition** switch.
 2. Open the test page:
    - **Status** says `unavailable`.
    - **Start** with processLocally ticked gives
