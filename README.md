@@ -19,7 +19,8 @@ English clip.
 
 - Use Brave 1.100.44 or later.
 - **Test page**: open `https://yrliou.github.io/speech-test-page/`. Each
-  button shows the code it runs. The log shows the result.
+  button shows the code it runs. The log shows the result. **Status (en-US)**
+  shows `available()` for en-US only.
 - **Profile**: use a brand-new profile. On macOS:
 
   ```
@@ -40,7 +41,7 @@ with a different `--user-data-dir`.
 
 Delete `/tmp/brave-speech-qa`, then launch with the command above.
 
-1. Open the test page. **Status** says `unavailable`.
+1. Open the test page. **Status (en-US)** says `unavailable`.
 2. In **2. start()**, keep **Sample clip**, tick **processLocally** and press
    **Start**. The log shows `error language-not-supported`.
 3. Untick **processLocally** and press **Start**. The log shows
@@ -52,7 +53,7 @@ Delete `/tmp/brave-speech-qa`, then launch with the command above.
    On-Device Speech Recognition** shows **Default (Disabled)**. Set it to
    **Enabled** and press **Relaunch**.
 2. `brave://components` has no "Brave On-Device Speech Models" entry.
-3. Reload the test page. **Status** says `downloadable`.
+3. Reload the test page. **Status (en-US)** says `downloadable`.
 4. Tick **processLocally** and press **Start**. The log shows
    `error language-not-supported`.
 
@@ -65,7 +66,7 @@ prompt and the settings switch.
 1. In **1. available() and install()**, press **install()**. A prompt opens.
    Press **Allow**. `brave://components` lists the model. The download can
    take a few minutes.
-2. When the download is done, the log shows `true`. **Status** says
+2. When the download is done, the log shows `true`. **Status (en-US)** says
    `available`.
 3. Change one option at a time in **1. available() and install()**. Reset it
    after each row.
@@ -129,8 +130,8 @@ These websites do not set processLocally. They show your words:
 ## 5. After a relaunch and on a new origin
 
 1. Quit Brave and launch it again with the same command. Reload the test page.
-   **Status** says `available`. Tick **processLocally** and press **Start**.
-   The log shows the sentence.
+   **Status (en-US)** says `available`. Tick **processLocally** and press
+   **Start**. The log shows the sentence.
 2. Open `https://example.com`, which is a different origin, and the DevTools
    console. Typing in the console counts as a click. Run:
    - `await SpeechRecognition.available({ langs: ['en-US'], processLocally: true })`
@@ -150,7 +151,7 @@ Window with Tor**. In each, open the test page and check:
 
 | Check | Expected |
 | --- | --- |
-| **Status** | `unavailable` |
+| **Status (en-US)** | `unavailable` |
 | **install()** | `false`, with no prompt |
 | **Start**, processLocally ticked | `error language-not-supported` |
 | **Start**, processLocally unticked | `error network`, and no text |
@@ -171,7 +172,7 @@ Use a brand-new profile. This build has no feature flag to turn on.
 1. Make sure that `brave://settings/privacy` has no **On-device speech
    recognition** switch.
 2. Open the test page:
-   - **Status** says `unavailable`.
+   - **Status (en-US)** says `unavailable`.
    - **Start** with processLocally ticked gives
      `error language-not-supported`.
    - **Start** with processLocally unticked gives `error network`, and no
@@ -183,17 +184,17 @@ The **On-Device AI** switch starts off. Use a brand-new profile, and turn on
 the feature flag as in section 2. Reload the test page after each change.
 
 1. With the switch off:
-   - **Status** says `unavailable`.
+   - **Status (en-US)** says `unavailable`.
    - **Start** with processLocally ticked gives
      `error language-not-supported`.
    - **Start** with processLocally unticked gives `error network`, and no
      text.
-2. Turn **On-Device AI** on. **Status** says `downloadable`. Press
+2. Turn **On-Device AI** on. **Status (en-US)** says `downloadable`. Press
    **install()**, then **Allow**. When the download is done, the log shows
    `true`. **Start** with processLocally ticked shows the sentence.
 3. Turn **On-Device AI** off. The model disappears from `brave://components`.
-   **Status** says `unavailable`. **Start** with processLocally unticked gives
-   `error network`, and no text.
+   **Status (en-US)** says `unavailable`. **Start** with processLocally
+   unticked gives `error network`, and no text.
 
 ## Credits
 
