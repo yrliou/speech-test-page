@@ -40,7 +40,11 @@
 <h2>2. start()</h2>
 <p>
   <label><input type="radio" name="source" value="sample" checked> Sample
-    clip</label>
+    clip
+    <select id="sample-clip">
+      <option value="wpt_speech.wav">English</option>
+      <option value="es_speech.wav">Spanish</option>
+    </select></label>
   <label><input type="radio" name="source" value="file"> WAV file
     <input id="wav-file" type="file" accept="audio/*,.wav"></label>
   <label><input type="radio" name="source" value="mic"> Microphone</label>
@@ -74,9 +78,11 @@ const EN_US = { langs: ['en-US'], processLocally: true, quality: 'command' }
 // A clip keeps a continuous session open, so stop it this long after the
 // clip ends to get the final result.
 const STOP_AFTER_CLIP_MS = 2000
-// From the web-platform-tests speech-api suite (media/speech.wav). It says
-// "this is a sentence in a single segment".
-const SAMPLE_CLIP = 'wpt_speech.wav'
+// The sample clips. Set lang to the language of the clip.
+// - wpt_speech.wav, from the web-platform-tests speech-api suite
+//   (media/speech.wav), says "this is a sentence in a single segment".
+// - es_speech.wav, from the FLEURS es_419 test set, says "Esto parece tener
+//   sentido, ya que en la Tierra no se percibe su movimiento, ¿cierto?"
 // The only sample rate the speech model takes.
 const MODEL_RATE_HZ = 16000
 
@@ -162,6 +168,7 @@ async function runApi(method) {
 function readRecognizerConfig() {
   return {
     source: document.querySelector('input[name=source]:checked').value,
+    clip: $('sample-clip').value,
     lang: $('lang').value.trim(),
     continuous: $('continuous').checked,
     interimResults: $('interim').checked,
@@ -185,11 +192,11 @@ function recognizerAttributes(cfg) {
 }
 
 const START_CALLS = {
-  sample: `recognition.start(track)  // track plays ${SAMPLE_CLIP}`
+  sample: (cfg) => `recognition.start(track)  // track plays ${cfg.clip}`
     + ' through an AudioContext',
-  file: 'recognition.start(track)  // track plays the picked file'
+  file: () => 'recognition.start(track)  // track plays the picked file'
     + ' through an AudioContext',
-  mic: 'recognition.start()  // the browser opens the microphone',
+  mic: () => 'recognition.start()  // the browser opens the microphone',
 }
 
 function startCallText(cfg) {
@@ -197,7 +204,7 @@ function startCallText(cfg) {
     'const recognition = new SpeechRecognition()',
     ...recognizerAttributes(cfg).map(([name, value]) =>
       `recognition.${name} = ${toJs(value)}`),
-    START_CALLS[cfg.source],
+    START_CALLS[cfg.source](cfg),
   ].join('\n')
 }
 
@@ -215,9 +222,9 @@ async function prepareAudio(cfg) {
     }
     bytes = await file.arrayBuffer()
   } else {
-    const response = await fetch(SAMPLE_CLIP)
+    const response = await fetch(cfg.clip)
     if (!response.ok) {
-      throw new Error(`fetch ${SAMPLE_CLIP} failed: ${response.status}`)
+      throw new Error(`fetch ${cfg.clip} failed: ${response.status}`)
     }
     bytes = await response.arrayBuffer()
   }

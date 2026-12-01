@@ -11,6 +11,10 @@ recognition:
 Only English is supported. The plan does not test every option. It tests the
 real model download, the real model, a real microphone and real websites.
 
+The Spanish sample clip is for the multilingual flag
+(`#brave-on-device-speech-multilingual`). The rest of this plan uses the
+English clip.
+
 ## Before you start
 
 - Use Brave 1.100.44 or later.
@@ -78,8 +82,8 @@ prompt and the settings switch.
 
 ## 4. start()
 
-Use **Sample clip**, unless the step says **Microphone**. Reset the options to
-the defaults after each row.
+Use **Sample clip** with **English**, unless the step says **Microphone**.
+Reset the options to the defaults after each row.
 
 The sample clip plays through an audio track at the computer's audio rate.
 The first log line shows it, usually 44100 or 48000 Hz. The model takes
@@ -194,3 +198,5 @@ the feature flag as in section 2. Reload the test page after each change.
 ## Credits
 
 `wpt_speech.wav` is from web-platform-tests. See `wpt_speech.wav.LICENSE.md`.
+
+`es_speech.wav` is from FLEURS (CC BY 4.0). See `es_speech.wav.LICENSE.md`.
