@@ -1,5 +1,8 @@
 # Brave on-device speech recognition test page
 
+For the on-device text-to-speech (TTS) prototype, see [TTS.md](TTS.md) and
+`tts.html`.
+
 This plan tests the three Web Speech API calls for on-device speech
 recognition:
 

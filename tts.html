@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Brave on-device TTS test</title>
+<!-- Test page for Brave's on-device voices (PocketTTS with LiteRT or ONNX).
+     See TTS.md. -->
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 24px; max-width: 900px; }
+  textarea { width: 100%; height: 90px; font-size: 16px; }
+  select { min-width: 420px; }
+  button { font-size: 15px; margin-right: 6px; }
+  #text-view { font-size: 20px; line-height: 1.5; margin: 16px 0; min-height: 60px; }
+  #text-view mark { background: #ffd54a; }
+  #log { font: 12px ui-monospace, monospace; white-space: pre; background: #f4f4f4;
+         padding: 8px; height: 260px; overflow: auto; }
+</style>
+<h2>Brave on-device TTS test</h2>
+<p>The Brave voices need a Brave build with the on-device TTS prototype. See
+  <a href="https://github.com/yrliou/speech-test-page/blob/main/TTS.md">TTS.md</a>.
+  "(…, ONNX)" voices run with ONNX Runtime Web; the other Brave voices run with LiteRT.</p>
+<p><select id="voice"></select> <span id="voice-count"></span>
+  <label><input type="checkbox" id="brave-only" checked> Brave voices only</label></p>
+<textarea id="text">Brave can now read web pages out loud on your own computer. The speech model runs locally, so your text never leaves the device.</textarea>
+<p>
+  <button id="speak">Speak</button>
+  <button id="pause">Pause</button>
+  <button id="resume">Resume</button>
+  <button id="cancel">Cancel</button>
+</p>
+<div id="text-view"></div>
+<div id="log"></div>
+<script>
+const q = new URLSearchParams(location.search);
+// A sample text for each language. A change of voice puts the sample of its
+// language in the text box, unless the text is not a sample.
+const SAMPLES = {
+  en: "Brave can now read web pages out loud on your own computer. The speech model runs locally, so your text never leaves the device.",
+  fr: "Brave peut maintenant lire les pages web à voix haute sur votre propre ordinateur. Le modèle vocal fonctionne localement, donc votre texte ne quitte jamais l'appareil.",
+  de: "Brave kann Webseiten jetzt auf Ihrem eigenen Computer laut vorlesen. Das Sprachmodell läuft lokal, daher verlässt Ihr Text nie das Gerät.",
+  es: "Brave ahora puede leer páginas web en voz alta en tu propio ordenador. El modelo de voz funciona localmente, así que tu texto nunca sale del dispositivo.",
+  it: "Brave ora può leggere ad alta voce le pagine web sul tuo computer. Il modello vocale funziona in locale, quindi il tuo testo non lascia mai il dispositivo.",
+  pt: "O Brave agora pode ler páginas da web em voz alta no seu próprio computador. O modelo de voz funciona localmente, então o seu texto nunca sai do dispositivo.",
+  nl: "Brave kan webpagina's nu hardop voorlezen op je eigen computer. Het spraakmodel draait lokaal, dus je tekst verlaat nooit het apparaat.",
+};
+function sampleFor(lang) { return SAMPLES[(lang || 'en').slice(0, 2)] || SAMPLES.en; }
+const $ = (id) => document.getElementById(id);
+const logLines = [];
+let t0 = performance.now();
+function log(msg) {
+  const line = `${(performance.now() - t0).toFixed(0).padStart(6)} ms  ${msg}`;
+  logLines.push(line);
+  $('log').textContent = logLines.join('\n');
+  $('log').scrollTop = 1e9;
+}
+
+function listVoices() {
+  const all = speechSynthesis.getVoices();
+  const voices = $('brave-only') && $('brave-only').checked
+      ? all.filter((v) => v.name.startsWith('Brave ')) : all;
+  const sel = $('voice');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  for (const v of voices) {
+    const o = document.createElement('option');
+    o.value = v.name;
+    o.textContent = `${v.name} [${v.lang}]${v.localService ? '' : ' remote'}${v.default ? ' default' : ''}`;
+    sel.appendChild(o);
+  }
+  const brave = all.filter((v) => v.name.startsWith('Brave '));
+  const langs = new Set(brave.map((v) => v.lang));
+  $('voice-count').textContent = `${all.length} voices, ${brave.length} Brave in ${langs.size} languages`;
+  if (prev && voices.some((v) => v.name === prev)) sel.value = prev;
+  else if (brave.length) {
+    // The first Brave voice of the page language, else of English.
+    const pick = brave.find((v) => v.lang === navigator.language) ||
+        brave.find((v) => v.lang.startsWith(navigator.language.slice(0, 2))) ||
+        brave.find((v) => v.lang === 'en-US') || brave[0];
+    sel.value = pick.name;
+    const text = $('text').value.trim();
+    if (!text || Object.values(SAMPLES).includes(text)) $('text').value = sampleFor(pick.lang);
+  }
+  return voices;
+}
+speechSynthesis.onvoiceschanged = () => { const v = listVoices(); log(`voiceschanged: ${v.length} voices`); };
+$('brave-only').onchange = () => listVoices();
+$('voice').onchange = () => {
+  const v = speechSynthesis.getVoices().find((x) => x.name === $('voice').value);
+  const text = $('text').value.trim();
+  if (v && (!text || Object.values(SAMPLES).includes(text))) $('text').value = sampleFor(v.lang);
+};
+listVoices();
+
+function showText(text, start, end) {
+  const view = $('text-view');
+  view.textContent = '';
+  view.append(text.slice(0, start));
+  if (end > start) {
+    const m = document.createElement('mark');
+    m.textContent = text.slice(start, end);
+    view.append(m);
+  }
+  view.append(text.slice(Math.max(start, end)));
+}
+
+function speak(text, voiceName) {
+  const u = new SpeechSynthesisUtterance(text);
+  const voice = speechSynthesis.getVoices().find((v) => v.name === voiceName);
+  if (voice) u.voice = voice;
+  // ?volume=0 for timing runs on a real audio output, without sound.
+  if (q.has("volume")) u.volume = Number(q.get("volume"));
+  u.onstart = () => log(`start`);
+  u.onboundary = (e) => {
+    log(`boundary ${e.name} charIndex=${e.charIndex} charLength=${e.charLength} "${text.substr(e.charIndex, e.charLength)}"`);
+    showText(text, e.charIndex, e.charIndex + (e.charLength || 0));
+  };
+  u.onpause = (e) => log(`pause charIndex=${e.charIndex}`);
+  u.onresume = (e) => log(`resume charIndex=${e.charIndex}`);
+  u.onend = () => { log(`end`); showText(text, 0, 0); };
+  u.onerror = (e) => log(`error ${e.error}`);
+  showText(text, 0, 0);
+  log(`speak voice="${voice ? voice.name : '(default)'}" ${text.length} chars`);
+  speechSynthesis.speak(u);
+  return u;
+}
+
+$('speak').onclick = () => {
+  t0 = performance.now();
+  logLines.length = 0;
+  const u = speak($('text').value, $('voice').value);
+  const asked = performance.now();
+  const prevStart = u.onstart;
+  u.onstart = (e) => { prevStart(e); log(`speak to start ${(performance.now() - asked).toFixed(0)} ms`); };
+};
+$('pause').onclick = () => { log('call pause()'); speechSynthesis.pause(); };
+$('resume').onclick = () => { log('call resume()'); speechSynthesis.resume(); };
+$('cancel').onclick = () => { log('call cancel()'); speechSynthesis.cancel(); };
+
+// Automated runs: ?auto=1&scenario=basic|pause|cancel|queue|repeat&voice=<prefix>
+async function auto() {
+  const scenario = q.get('scenario') || 'basic';
+  const prefix = q.get('voice') || 'Brave ';
+  const text = q.get('text') || $('text').value;
+  const deadline = performance.now() + 90000;
+  let voice;
+  while (!(voice = speechSynthesis.getVoices().find((v) => v.name.startsWith(prefix)))) {
+    if (performance.now() > deadline) { log('no voice'); return finish(scenario, false); }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  log(`voice ready: ${voice.name}`);
+  $('voice').value = voice.name;
+  t0 = performance.now();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ended = (u) => new Promise((r) => { const prev = u.onend; u.onend = (e) => { prev(e); r(); }; const pe = u.onerror; u.onerror = (e) => { pe(e); r(); }; });
+  if (scenario === 'basic') {
+    await ended(speak(text, voice.name));
+  } else if (scenario === 'pause') {
+    const u = speak(text, voice.name);
+    const done = ended(u);
+    await sleep(2500); log('call pause()'); speechSynthesis.pause();
+    await sleep(1500); log('call resume()'); speechSynthesis.resume();
+    await done;
+  } else if (scenario === 'cancel') {
+    const u = speak(text, voice.name);
+    const done = ended(u);
+    await sleep(2000); log('call cancel()'); speechSynthesis.cancel();
+    await done;
+  } else if (scenario === 'queue') {
+    speak('This is the first sentence.', voice.name);
+    await ended(speak('And this is the second one, in the queue.', voice.name));
+  } else if (scenario === 'idle') {
+    // Speak, wait longer than the idle time of the service, speak again.
+    const wait = Number(q.get('wait') || 8000);
+    for (let i = 0; i < 2; i++) {
+      const u = speak(text, voice.name);
+      const asked = performance.now();
+      const prevStart = u.onstart;
+      u.onstart = (e) => { prevStart(e); log(`speak to start ${(performance.now() - asked).toFixed(0)} ms`); };
+      await ended(u);
+      if (i === 0) { log(`wait ${wait} ms`); await sleep(wait); }
+    }
+  } else if (scenario === 'languages') {
+    // The first Brave voice of each language, with its sample text.
+    const seen = new Set();
+    for (const v of speechSynthesis.getVoices().filter((x) => x.name.startsWith('Brave '))) {
+      if (seen.has(v.lang)) continue;
+      seen.add(v.lang);
+      const u = speak(sampleFor(v.lang), v.name);
+      const asked = performance.now();
+      const prevStart = u.onstart;
+      u.onstart = (e) => { prevStart(e); log(`speak to start ${(performance.now() - asked).toFixed(0)} ms (${v.lang})`); };
+      await ended(u);
+      await sleep(300);
+    }
+  } else if (scenario === 'repeat') {
+    // The same text 3 times, one after the other: speak to start, cold and warm.
+    for (let i = 0; i < 3; i++) {
+      const u = speak(text, voice.name);
+      const asked = performance.now();
+      const prevStart = u.onstart;
+      u.onstart = (e) => { prevStart(e); log(`speak to start ${(performance.now() - asked).toFixed(0)} ms`); };
+      await ended(u);
+      await sleep(500);
+    }
+  }
+  await sleep(300);
+  finish(scenario, true);
+}
+// A local test server (server.py of the Brave TTS prototype) saves the log of
+// an automated run. GitHub Pages has no such endpoint, so the log stays on
+// the page.
+function finish(scenario, ok) {
+  log(ok ? `done: ${scenario}` : `failed: ${scenario}`);
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  fetch('/result', { method: 'POST', body: JSON.stringify({ tag: 'proto-' + scenario, ok, log: logLines }) }).catch(() => {});
+}
+if (q.get('auto')) auto();
+</script>
